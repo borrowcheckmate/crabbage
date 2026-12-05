@@ -5,6 +5,12 @@ use leptos::ev::SubmitEvent;
 /// the request fails or is refused the form is submitted natively, so the server's answer shows.
 #[cfg(feature = "hydrate")]
 pub(crate) fn submit_in_background(event: &SubmitEvent) -> bool {
+    submit_then(event, || ())
+}
+
+/// Like [`submit_in_background`], and runs `done` once the server has accepted the form.
+#[cfg(feature = "hydrate")]
+pub(crate) fn submit_then(event: &SubmitEvent, done: impl FnOnce() + 'static) -> bool {
     use wasm_bindgen::JsCast;
     let Some(form) = event
         .target()
@@ -23,13 +29,17 @@ pub(crate) fn submit_in_background(event: &SubmitEvent) -> bool {
     init.set_body(&body);
     init.set_redirect(web_sys::RequestRedirect::Manual);
     let response = leptos::prelude::window().fetch_with_str_and_init(&form.action(), &init);
-    settle(&response, form);
+    settle(&response, form, done);
     event.prevent_default();
     true
 }
 
 #[cfg(feature = "hydrate")]
-fn settle(response: &js_sys::Promise, form: web_sys::HtmlFormElement) {
+fn settle(
+    response: &js_sys::Promise,
+    form: web_sys::HtmlFormElement,
+    done: impl FnOnce() + 'static,
+) {
     use wasm_bindgen::{JsCast, JsValue, closure::Closure};
     let outcome = Closure::once_into_js(move |outcome: JsValue| {
         let delivered = outcome
@@ -39,6 +49,7 @@ fn settle(response: &js_sys::Promise, form: web_sys::HtmlFormElement) {
             });
         if delivered {
             form.reset();
+            done();
         } else {
             let _submitted = form.submit();
         }
@@ -54,5 +65,11 @@ fn settle(response: &js_sys::Promise, form: web_sys::HtmlFormElement) {
 /// Without hydration a form always submits natively.
 #[cfg(not(feature = "hydrate"))]
 pub(crate) const fn submit_in_background(_event: &SubmitEvent) -> bool {
+    false
+}
+
+/// Without hydration a form always submits natively.
+#[cfg(not(feature = "hydrate"))]
+pub(crate) fn submit_then(_event: &SubmitEvent, _done: impl FnOnce() + 'static) -> bool {
     false
 }

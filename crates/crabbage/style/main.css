@@ -907,6 +907,8 @@ a.today-next:hover .today-next-arrow { stroke: var(--accent); }
 .plan-recipe-picker label { display: grid; gap: .25rem; }
 .plan-recipe-picker button, .plan-reroll button, .plan-editor-shopping button { width: 100%; }
 .plan-reroll, .plan-editor-shopping { margin-top: .55rem; }
+.plan-added { margin: .5rem 0 0; color: var(--accent); font-weight: 600; }
+.plan-added:empty { margin: 0; }
 .plan-recipe-links { display: flex; gap: 1rem; margin-top: .25rem; }
 .plan-recipe-links a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; }
 @container main-workspace (min-width: 560px) {
