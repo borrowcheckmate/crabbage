@@ -374,3 +374,21 @@ fn no_fixed_width_is_wider_than_a_phone_screen() {
         }
     }
 }
+
+#[test]
+fn recipe_editor_rows_put_the_remove_icon_beside_the_first_fields() {
+    let css = stylesheet();
+    let row = declarations_of(&css, ".recipe-row").unwrap_or_default();
+    let remove = declarations_of(&css, ".recipe-row > .row-remove").unwrap_or_default();
+    let (_, paired) = css
+        .split_once("@container main-workspace (min-width:560px)")
+        .unwrap();
+    let wide = declarations_of(paired, ".recipe-row:not(.step-row)").unwrap_or_default();
+    assert!(row.contains("grid-template-columns:5.5rem minmax(0,1fr) 44px"));
+    assert!(
+        remove.contains("grid-row:1")
+            && remove.contains("width:44px")
+            && remove.contains("height:44px")
+    );
+    assert!(wide.contains("grid-template-columns:5.5rem 8rem minmax(0,1.4fr) minmax(0,1fr) 44px"));
+}
