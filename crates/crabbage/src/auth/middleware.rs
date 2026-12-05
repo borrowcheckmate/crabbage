@@ -53,6 +53,8 @@ fn to_login(request: &Request) -> Response {
 fn is_public(path: &str) -> bool {
     path == "/healthz"
         || path == crate::favicon::FAVICON_PATH
+        || path == crate::favicon::MANIFEST_PATH
+        || path.starts_with(crate::favicon::ICONS_PREFIX)
         || path.starts_with("/auth/")
         || path.starts_with("/pkg/")
 }

@@ -67,3 +67,42 @@ async fn the_icon_is_linked_and_served_without_a_session() {
     let icon = body_text(response).await;
     assert!(icon.starts_with("<svg"), "{icon}");
 }
+
+#[tokio::test]
+async fn the_app_can_be_installed_from_a_manifest_served_without_a_session() {
+    let harness = Harness::start("titles-manifest").await;
+    let token = sign_in_as(&harness, "cook", &[HOME]).await;
+    let page = body_text(harness.get("/", Some(&token)).await).await;
+    assert!(
+        page.contains(r#"<link rel="manifest" href="/manifest.webmanifest">"#),
+        "{page}"
+    );
+    assert!(
+        page.contains(r#"<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">"#),
+        "{page}"
+    );
+    assert!(page.contains(r#"<meta name="theme-color""#), "{page}");
+
+    let response = harness.get("/manifest.webmanifest", None).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(
+        header(&response, CONTENT_TYPE).as_deref(),
+        Some("application/manifest+json")
+    );
+    let manifest: serde_json::Value = serde_json::from_str(&body_text(response).await).unwrap();
+    assert_eq!(manifest["display"], "standalone");
+    assert_eq!(manifest["start_url"], "/");
+    for icon in manifest["icons"].as_array().unwrap() {
+        let src = icon["src"].as_str().unwrap();
+        let served = harness.get(src, None).await;
+        assert_eq!(served.status(), StatusCode::OK, "{src}");
+        assert_eq!(
+            header(&served, CONTENT_TYPE).as_deref(),
+            icon["type"].as_str(),
+            "{src}"
+        );
+    }
+    let apple = harness.get("/icons/apple-touch-icon.png", None).await;
+    assert_eq!(apple.status(), StatusCode::OK);
+    assert_eq!(header(&apple, CONTENT_TYPE).as_deref(), Some("image/png"));
+}
