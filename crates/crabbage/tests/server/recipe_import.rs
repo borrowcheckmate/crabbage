@@ -106,12 +106,18 @@ async fn the_import_page_asks_for_an_address_and_the_list_links_to_it() {
     assert!(body.contains("Website"), "{body}");
     assert_eq!(body.matches("Enter recipe manually").count(), 1, "{body}");
     assert!(
-        body.contains("href=\"/recipes/import?source=website\">Website</a>"),
-        "{body}"
+        body.contains("name=\"url\""),
+        "without AI the page opens on the website form"
+    );
+    assert!(!body.contains("AI is off"), "{body}");
+    let photos = page(&harness, &token, "/recipes/import?source=photos").await;
+    assert!(
+        photos.contains("AI is off, so photo reading is unavailable"),
+        "{photos}"
     );
     assert!(
-        body.contains("AI is off, so photo reading is unavailable"),
-        "{body}"
+        photos.contains("href=\"/recipes/import?source=website\">Website</a>"),
+        "{photos}"
     );
     assert!(!body.contains("role=\"status\"></"), "{body}");
     assert!(!body.contains("unresolved"), "{body}");

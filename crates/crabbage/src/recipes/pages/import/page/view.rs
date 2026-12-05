@@ -105,7 +105,14 @@ fn content(
     source_page(source, photo_available.unwrap_or(false), error)
 }
 
+/// The source chooser. Without AI, photos cannot be read, so the page opens on the website form
+/// unless photos are asked for by name.
 fn source_page(source: &str, photo_available: bool, error: &str) -> AnyView {
+    let source = if source.is_empty() && !photo_available {
+        "website"
+    } else {
+        source
+    };
     let stage = RwSignal::new(0);
     let website = source == "website";
     let problem = match error {
