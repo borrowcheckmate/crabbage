@@ -1,0 +1,9 @@
+CREATE INDEX recipe_lines_recipe ON recipe_lines (recipe_id);
+CREATE INDEX recipe_lines_ingredient ON recipe_lines (ingredient_id);
+CREATE INDEX steps_recipe ON steps (recipe_id);
+CREATE INDEX step_lines_line ON step_lines (line_id);
+CREATE INDEX ingredient_aliases_ingredient ON ingredient_aliases (ingredient_id);
+CREATE INDEX recipe_categories_category ON recipe_categories (category_id);
+CREATE INDEX favourites_user ON favourites (user_id);
+CREATE INDEX sessions_user ON sessions (user_id);
+CREATE INDEX shopping_items_plan_entry ON shopping_items (plan_entry_id);
