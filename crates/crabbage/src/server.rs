@@ -12,6 +12,7 @@ use leptos::prelude::provide_context;
 use leptos_axum::{AxumRouteListing, LeptosRoutes, generate_route_list};
 use sqlx::sqlite::SqlitePool;
 use tokio::sync::OnceCell;
+use tower_http::compression::CompressionLayer;
 
 use crate::admin::mealie::routes as mealie_routes;
 use crate::api;
@@ -51,6 +52,7 @@ pub fn router(
 ) -> Result<Router, Box<dyn Error>> {
     let http = auth::http_client()?;
     let routes = route_list();
+    let asset_cache = asset_cache_control(options.hash_files);
     let state = AppState {
         options: options.clone(),
         pool,
@@ -101,19 +103,29 @@ pub fn router(
             _,
         >(move || provide_context(language), shell))
         .layer(from_fn_with_state(state.clone(), auth::require_session))
-        .layer(from_fn(revalidate_assets))
+        .layer(from_fn(move |request: Request, next: Next| {
+            cache_assets(request, next, asset_cache.clone())
+        }))
+        .layer(CompressionLayer::new())
         .with_state(state))
 }
 
-/// Makes browsers revalidate the stylesheet and app bundle. Release builds give them hashed names,
-/// but a build without the hash file serves them under fixed names.
-async fn revalidate_assets(request: Request, next: Next) -> Response {
+/// How long browsers keep the stylesheet and app bundle. Hashed names change with every build, so
+/// those files never change and are kept for a year; fixed names must be revalidated on every load.
+const fn asset_cache_control(hash_files: bool) -> HeaderValue {
+    if hash_files {
+        HeaderValue::from_static("public, max-age=31536000, immutable")
+    } else {
+        HeaderValue::from_static("no-cache")
+    }
+}
+
+/// Sets `cache` as the cache policy of the stylesheet and app bundle served under `/pkg/`.
+async fn cache_assets(request: Request, next: Next, cache: HeaderValue) -> Response {
     let is_asset = request.uri().path().starts_with("/pkg/");
     let mut response = next.run(request).await;
-    if is_asset {
-        response
-            .headers_mut()
-            .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"));
+    if is_asset && response.status().is_success() {
+        response.headers_mut().insert(header::CACHE_CONTROL, cache);
     }
     response
 }
