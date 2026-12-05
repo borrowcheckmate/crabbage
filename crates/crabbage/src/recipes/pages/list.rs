@@ -3,8 +3,12 @@
 
 use leptos::prelude::*;
 
+use std::time::Duration;
+
+use leptos::leptos_dom::helpers::TimeoutHandle;
+use leptos_router::NavigateOptions;
 use leptos_router::components::Form;
-use leptos_router::hooks::use_query_map;
+use leptos_router::hooks::{use_navigate, use_query_map};
 
 use crabbage_domain::meal_types::MealType;
 use leptos_router::params::ParamsMap;
@@ -35,7 +39,7 @@ pub(crate) fn RecipesPage() -> impl IntoView {
             <a class="button secondary" href="/recipes/import">{t("recipes.import")}</a></div>
         </header>
         <div class="recipe-list-content">
-            {move || query.with(|map| search_form(&Filters::from_query(map)))}
+            {search_form(query)}
         </div>
         <NavigationTransition fallback=|| ()>
             {move || {
@@ -150,32 +154,56 @@ fn empty_text(filters: &Filters) -> String {
 }
 
 /// The search form: a search box for `q`, and hidden fields that keep the category, meal type and
-/// favourites filters when the search is submitted.
-fn search_form(filters: &Filters) -> impl IntoView + use<> {
-    let search = filters.search.clone();
-    let category = filters
-        .category
-        .map(|id| view! { <input type="hidden" name="category" value=id/> });
-    let meal = filters
-        .meal
-        .clone()
-        .map(|meal| view! { <input type="hidden" name="meal" value=meal/> });
-    let favourites = filters
-        .favourites
-        .then(|| view! { <input type="hidden" name="favourites" value="1"/> });
-    let safe = filters
-        .safe
-        .then(|| view! { <input type="hidden" name="safe" value="1"/> });
+/// favourites filters when the search is submitted. Typing updates the list after a short pause,
+/// replacing the address instead of adding a history entry per key.
+fn search_form(query: Memo<ParamsMap>) -> impl IntoView {
+    let filters = move || query.with(Filters::from_query);
+    let input = NodeRef::<leptos::html::Input>::new();
+    let pending = StoredValue::new(None::<TimeoutHandle>);
+    let navigate = use_navigate();
+    Effect::new(move |_| {
+        let search = filters().search;
+        if let Some(element) = input.get()
+            && pending.get_value().is_none()
+            && element.value().trim() != search
+        {
+            element.set_value(&search);
+        }
+    });
+    let on_input = move |event| {
+        if let Some(handle) = pending.get_value() {
+            handle.clear();
+        }
+        let href = Filters {
+            search: event_target_value(&event).trim().to_owned(),
+            ..query.with_untracked(Filters::from_query)
+        }
+        .href();
+        let navigate = navigate.clone();
+        let options = NavigateOptions {
+            replace: true,
+            scroll: false,
+            ..NavigateOptions::default()
+        };
+        let search = move || {
+            pending.set_value(None);
+            navigate(&href, options);
+        };
+        pending.set_value(set_timeout_with_handle(search, SEARCH_PAUSE).ok());
+    };
     view! {
         <Form attr:class="recipe-search-form" method="get" action="/recipes" attr:role="search">
-            {category}
-            {meal}
-            {favourites}
-            {safe}
-            <label class="recipe-search-label"><span class="recipe-search-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></span><input type="search" name="q" aria-label=t("recipes.search.label") placeholder=t("recipes.search.placeholder") value=search/></label>
+            {move || filters().category.map(|id| view! { <input type="hidden" name="category" value=id/> })}
+            {move || filters().meal.map(|meal| view! { <input type="hidden" name="meal" value=meal/> })}
+            {move || filters().favourites.then(|| view! { <input type="hidden" name="favourites" value="1"/> })}
+            {move || filters().safe.then(|| view! { <input type="hidden" name="safe" value="1"/> })}
+            <label class="recipe-search-label"><span class="recipe-search-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></span><input node_ref=input type="search" name="q" aria-label=t("recipes.search.label") placeholder=t("recipes.search.placeholder") value=query.with_untracked(Filters::from_query).search on:input=on_input/></label>
         </Form>
     }
 }
+
+/// How long typing must pause before the list follows the search box.
+const SEARCH_PAUSE: Duration = Duration::from_millis(250);
 
 /// The filter links: All, the favourites toggle, then one per category. The active ones are marked
 /// for assistive tech. Every link keeps the search text; All clears the other two filters and the

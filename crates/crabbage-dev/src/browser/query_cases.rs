@@ -36,6 +36,12 @@ const CASES: &[QueryCase] = &[
         destination: "location.search.includes('q=browser-query')",
     },
     QueryCase {
+        name: "recipe search while typing",
+        path: "/recipes",
+        action: "const input=document.querySelector('input[name=q]');input.focus();input.value='browser-live';input.dispatchEvent(new InputEvent('input',{bubbles:true}))",
+        destination: "location.search.includes('q=browser-live') && document.activeElement?.name === 'q'",
+    },
+    QueryCase {
         name: "ingredient search",
         path: "/admin/ingredients",
         action: "const input=document.querySelector('input[name=q]');input.value='browser-query';input.form.requestSubmit()",
