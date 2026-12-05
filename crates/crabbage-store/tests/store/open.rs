@@ -38,7 +38,7 @@ async fn fresh_dir_gets_a_migrated_database() {
     let dir = TempDir::new("fresh");
     let pool = open(dir.path()).await.unwrap();
     assert!(dir.path().join("crabbage.db").is_file());
-    assert_eq!(migration_count(&pool).await.unwrap(), 19);
+    assert_eq!(migration_count(&pool).await.unwrap(), 20);
     let tables: Vec<String> = sqlx::query_scalar(
         "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('households', 'users', 'user_households') ORDER BY name",
     )
@@ -86,7 +86,7 @@ async fn opening_twice_keeps_the_migration_count() {
     let dir = TempDir::new("twice");
     drop(open(dir.path()).await.unwrap());
     let pool = open(dir.path()).await.unwrap();
-    assert_eq!(migration_count(&pool).await.unwrap(), 19);
+    assert_eq!(migration_count(&pool).await.unwrap(), 20);
 }
 
 #[tokio::test]
@@ -104,6 +104,30 @@ async fn wal_and_foreign_keys_are_on() {
         .unwrap()
         .get(0);
     assert_eq!(foreign_keys, 1);
+    let synchronous: i64 = sqlx::query("PRAGMA synchronous")
+        .fetch_one(&pool)
+        .await
+        .unwrap()
+        .get(0);
+    assert_eq!(synchronous, 1, "NORMAL");
+}
+
+#[tokio::test]
+async fn recipe_lines_are_found_by_recipe_through_an_index() {
+    let dir = TempDir::new("lookup-index");
+    let pool = open(dir.path()).await.unwrap();
+    let plan: Vec<String> =
+        sqlx::query("EXPLAIN QUERY PLAN SELECT id FROM recipe_lines WHERE recipe_id = 1")
+            .fetch_all(&pool)
+            .await
+            .unwrap()
+            .iter()
+            .map(|row| row.get("detail"))
+            .collect();
+    assert!(
+        plan.iter().any(|step| step.contains("recipe_lines_recipe")),
+        "{plan:?}"
+    );
 }
 
 #[tokio::test]

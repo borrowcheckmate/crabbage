@@ -2,7 +2,9 @@ use std::path::Path;
 
 use sqlx::Transaction;
 use sqlx::migrate::Migrator;
-use sqlx::sqlite::{Sqlite, SqliteConnectOptions, SqliteJournalMode, SqlitePool};
+use sqlx::sqlite::{
+    Sqlite, SqliteConnectOptions, SqliteJournalMode, SqlitePool, SqliteSynchronous,
+};
 
 use crate::StoreError;
 
@@ -12,7 +14,9 @@ static MIGRATOR: Migrator = sqlx::migrate!();
 /// Opens `crabbage.db` in `data_dir`, creating the directory and the database if missing,
 /// and applies every pending migration.
 ///
-/// The database uses WAL journaling and enforces foreign keys on every connection.
+/// The database uses WAL journaling with `synchronous = NORMAL`, which survives a crash of the
+/// app and syncs at checkpoints instead of on every commit, and enforces foreign keys on every
+/// connection.
 ///
 /// # Errors
 ///
@@ -24,6 +28,7 @@ pub async fn open(data_dir: &Path) -> Result<SqlitePool, StoreError> {
         .filename(data_dir.join(DATABASE_FILE))
         .create_if_missing(true)
         .journal_mode(SqliteJournalMode::Wal)
+        .synchronous(SqliteSynchronous::Normal)
         .foreign_keys(true);
     let pool = SqlitePool::connect_with(options).await?;
     MIGRATOR.run(&pool).await?;
