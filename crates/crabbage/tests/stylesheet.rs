@@ -392,3 +392,15 @@ fn recipe_editor_rows_put_the_remove_icon_beside_the_first_fields() {
     );
     assert!(wide.contains("grid-template-columns:5.5rem 8rem minmax(0,1.4fr) minmax(0,1fr) 44px"));
 }
+
+#[test]
+fn cook_mode_keeps_step_navigation_and_running_timers_on_screen() {
+    let css = stylesheet();
+    let navigation = declarations_of(&css, ".cook-nav").unwrap_or_default();
+    let tray = declarations_of(&css, ".timer-tray").unwrap_or_default();
+    let room = declarations_of(&css, "main:has(.cook-mode)").unwrap_or_default();
+    assert!(navigation.contains("position:fixed") && navigation.contains("bottom:0"));
+    assert!(navigation.contains("env(safe-area-inset-bottom)"));
+    assert!(tray.contains("position:fixed") && tray.contains("bottom:calc(5.3rem"));
+    assert!(room.contains("padding-bottom:calc(6.5rem"));
+}
