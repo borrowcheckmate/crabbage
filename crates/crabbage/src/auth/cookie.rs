@@ -22,6 +22,13 @@ pub(crate) const LOGIN: Cookie = Cookie {
     max_age_secs: LOGIN_LIFETIME_SECS,
 };
 
+/// The page to open after sign-in, set by the login and read by the callback.
+pub(crate) const RETURN: Cookie = Cookie {
+    name: "crabbage_return",
+    path: "/auth/",
+    max_age_secs: LOGIN_LIFETIME_SECS,
+};
+
 impl Cookie {
     pub(crate) fn value(&self, headers: &HeaderMap) -> Option<String> {
         headers

@@ -7,6 +7,7 @@ mod login;
 mod logout;
 mod middleware;
 mod oidc;
+mod return_to;
 mod routes;
 mod session;
 
