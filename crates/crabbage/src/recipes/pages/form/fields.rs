@@ -163,7 +163,7 @@ fn line_row(draft: Draft, line: LineSignals, unresolved: Vec<String>) -> AnyView
             <label>{t("recipe.label.ingredient")} <input list="ingredient-names" value=move || line.ingredient.get() on:input=move |ev| line.ingredient.set(event_target_value(&ev))/></label>
             <label>{t("recipe.label.note")} <input value=move || line.note.get() on:input=move |ev| line.note.set(event_target_value(&ev))/></label>
             <button type="button" class="secondary row-remove" aria-label=t("recipe.button.remove_ingredient") on:click=move |_| draft.remove_line(line.key)>
-                {t("recipe.button.remove")}
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
             </button>
         </section>
     }
@@ -182,7 +182,7 @@ fn step_row(draft: Draft, step: StepSignals) -> AnyView {
                 </fieldset>
             })}
             <button type="button" class="secondary row-remove" aria-label=t("recipe.button.remove_step") on:click=move |_| draft.remove_step(step.key)>
-                {t("recipe.button.remove")}
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
             </button>
         </section>
     }

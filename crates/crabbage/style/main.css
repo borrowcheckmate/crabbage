@@ -1045,9 +1045,15 @@ a.button.recipe-delete { color:var(--danger); }
 .recipe-metadata fieldset { display:grid; gap:.6rem; margin-top:.8rem; }
 .admin-allergens fieldset { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(10rem,100%),1fr)); gap:0 1rem; margin-bottom:.8rem; }
 .recipe-form .rows { display:grid; gap:.8rem; }
-.recipe-row { display:grid; grid-template-columns:1fr; gap:.8rem; padding:1rem; background:var(--bg); }
-.recipe-row textarea { min-height:7rem; }
-.recipe-row .row-remove { justify-self:start; min-width:44px; }
+.recipe-row { display:grid; grid-template-columns:5.5rem minmax(0,1fr) 44px; align-items:end; gap:.6rem; padding:.75rem; background:var(--bg); }
+.recipe-row > label:nth-of-type(3), .recipe-row > label:nth-of-type(4) { grid-column:1 / -1; }
+.recipe-row textarea { min-height:6rem; }
+.recipe-row > .row-remove { display:grid; grid-row:1; grid-column:3; place-items:center; width:44px; min-width:44px; height:44px; margin:0; padding:0; }
+.row-remove svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; }
+.step-row { grid-template-columns:minmax(0,1fr) 44px; }
+.step-row > label:first-child, .step-row fieldset { grid-column:1 / -1; }
+.step-row > label:nth-of-type(2) { grid-column:1; }
+.step-row > .row-remove { grid-row:auto; grid-column:2; }
 .recipe-row.unresolved { border-color:var(--orange); background:var(--warm); }
 .recipe-form button[type="submit"], .recipe-form > button:not([type]) { min-height:48px; }
 .import-source { padding:1rem; border:1px solid var(--border); border-radius:var(--radius-panel); background:var(--surface); margin-bottom:1.25rem; }
@@ -1148,11 +1154,9 @@ a.button.recipe-delete { color:var(--danger); }
 }
 @container main-workspace (min-width:560px) {
   .recipe-essentials { grid-template-columns:minmax(0,2fr) minmax(10rem,1fr); align-items:end; }
-  .recipe-row { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; }
-  .recipe-row > label:nth-of-type(3) { grid-column:1 / -1; }
-  .recipe-row > .row-remove { grid-column:2; justify-self:end; }
-  .step-row > label:first-child { grid-column:1 / -1; }
-  .step-row fieldset { grid-column:1 / -1; }
+  .recipe-row:not(.step-row) { grid-template-columns:5.5rem 8rem minmax(0,1.4fr) minmax(0,1fr) 44px; }
+  .recipe-row:not(.step-row) > label:nth-of-type(3), .recipe-row:not(.step-row) > label:nth-of-type(4) { grid-column:auto; }
+  .recipe-row:not(.step-row) > .row-remove { grid-column:5; }
   .import-url-form { grid-template-columns:minmax(0,1fr) auto; align-items:end; }
   .import-url-form > label { min-width:0; }
   .import-url-form button { min-width:9rem; }
