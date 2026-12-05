@@ -390,7 +390,9 @@ async fn short_timers_show_their_exact_duration_in_both_languages() {
         ("en", "Start 10 sec timer"),
         ("nl", "Start timer van 10 sec"),
     ] {
-        let harness = Harness::start_with_language("cook-timer-seconds", Some(language)).await;
+        let harness =
+            Harness::start_with_language(&format!("cook-timer-seconds-{language}"), Some(language))
+                .await;
         let token = sign_in_as(&harness, OWNER, &[]).await;
         let id = one_step(&harness, "Stir briefly", Some(10)).await;
         let body = page(&harness, &token, &format!("/recipes/{id}/cook")).await;
