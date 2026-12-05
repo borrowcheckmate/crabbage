@@ -120,12 +120,21 @@ const fn asset_cache_control(hash_files: bool) -> HeaderValue {
     }
 }
 
-/// Sets `cache` as the cache policy of the stylesheet and app bundle served under `/pkg/`.
+/// Sets `cache` as the cache policy of the stylesheet and app bundle served under `/pkg/`. The
+/// JavaScript snippets under `/pkg/snippets/` keep their names across builds, so they are always
+/// revalidated, or an update would pair a new bundle with an old snippet.
 async fn cache_assets(request: Request, next: Next, cache: HeaderValue) -> Response {
-    let is_asset = request.uri().path().starts_with("/pkg/");
+    let path = request.uri().path();
+    let policy = if path.starts_with("/pkg/snippets/") {
+        Some(HeaderValue::from_static("no-cache"))
+    } else {
+        path.starts_with("/pkg/").then_some(cache)
+    };
     let mut response = next.run(request).await;
-    if is_asset && response.status().is_success() {
-        response.headers_mut().insert(header::CACHE_CONTROL, cache);
+    if let Some(policy) = policy
+        && response.status().is_success()
+    {
+        response.headers_mut().insert(header::CACHE_CONTROL, policy);
     }
     response
 }
