@@ -261,7 +261,7 @@ fn PlanEditor(
             <form method="post" action=recipe_action class="plan-recipe-picker" on:submit=save><label>{t("plan.recipe")}<input type="search" name="recipe" list="plan-recipes" autocomplete="off" required value=current_choice placeholder=t("plan.recipe_placeholder")/></label><datalist id="plan-recipes"><option value=t("plan.rest")></option>{recipes.iter().map(|recipe| view! { <option value=recipe.1.clone()></option> }).collect_view()}</datalist><button>{t("plan.change_recipe")}</button></form>
             <form class="plan-reroll" method="post" action=reroll_action on:submit=save><button class="secondary">{t("plan.reroll")}</button></form>
             <form class="plan-editor-shopping" method="post" action="/plan/shopping" on:submit=move |event| { submit_then(&event, move || added.set(true)); }><input type="hidden" name="week" value=week/><button class="secondary">{t("plan.add_shopping")}</button></form>
-            <p class="plan-added" role="status">{move || added.get().then(|| t("plan.added_to_shopping"))}</p>
+            <p class="plan-added" aria-live="polite">{move || added.get().then(|| t("plan.added_to_shopping"))}</p>
             {day.recipe_id.map(|id| view! { <div class="plan-recipe-links"><a href=format!("/recipes/{id}?servings={}", day.servings)>{t("plan.view_recipe")}</a><a href=format!("/recipes/{id}/cook?servings={}", day.servings)>{t("plan.cook")}</a></div> })}
         </section>
     }
