@@ -440,7 +440,7 @@ To add a task, add a variant to `cli.rs` and map it in `task/plan.rs`. Prefer co
 | Stage | Contents |
 | --- | --- |
 | `tools` | Rust on Debian trixie, pinned by digest. `musl-tools` from apt, and cargo-leptos from its release archive, checked by SHA-256 |
-| `site` | `cargo leptos build --release --frontend-only`: the WASM bundle, JS and CSS with hashed names in `target/site`, copied to `/out/site`, and `target/release/hash.txt`, copied next to the binary; the image sets `LEPTOS_HASH_FILES=true` |
+| `site` | `cargo leptos build --release --frontend-only`: the WASM bundle (built with the workspace `wasm-release` profile, `release` with `opt-level = "z"`, through `lib-profile-release`), JS and CSS with hashed names in `target/site`, copied to `/out/site`, and `target/release/hash.txt`, copied next to the binary; the image sets `LEPTOS_HASH_FILES=true` |
 | `server` | `cargo build` of `crabbage` with `ssr` for the native musl target `$(uname -m)-unknown-linux-musl`. Bundled SQLite is C code compiled with `musl-gcc`; rustls needs no system libraries, so the binary is static |
 | `data` | `/data` owned by 65532:65532 |
 | final | `FROM scratch`. Copies `/data`, `/site`, `/crabbage` and the build image's CA bundle (`/etc/ssl/certs/ca-certificates.crt`, read by reqwest's platform verifier). Sets `CRABBAGE_DATA_DIR`, `LEPTOS_SITE_ROOT`, `LEPTOS_OUTPUT_NAME` and `LEPTOS_SITE_ADDR`. Runs as `65532:65532`, exposes 3000, declares `/data` as a volume, and uses `/crabbage --healthcheck` as its exec-form healthcheck |
