@@ -5,7 +5,8 @@ use crabbage_domain::membership::{Membership, Role};
 use crabbage_store::{households, login_attempts, sessions, users};
 use serde::Deserialize;
 
-use super::cookie::{LOGIN, SESSION};
+use super::cookie::{LOGIN, RETURN, SESSION};
+use super::return_to;
 use super::{AuthError, session};
 use crate::state::AppState;
 
@@ -51,11 +52,16 @@ pub(super) async fn callback(
     .await?;
     let token = session::new_token()?;
     sessions::create(&state.pool, &token, user_id, now + session::LIFETIME_SECS).await?;
+    let destination = RETURN
+        .value(&headers)
+        .and_then(|encoded| return_to::decode(&encoded))
+        .unwrap_or_else(|| "/".to_owned());
     Ok((
         AppendHeaders([
             (SET_COOKIE, SESSION.set(&token)),
             (SET_COOKIE, LOGIN.clear()),
+            (SET_COOKIE, RETURN.clear()),
         ]),
-        Redirect::to("/"),
+        Redirect::to(&destination),
     ))
 }
