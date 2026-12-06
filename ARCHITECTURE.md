@@ -274,7 +274,7 @@ Pages get their look from `style/main.css` and never from inline styles. The sty
 | `.nav` | The home page admin links as large tappable blocks |
 | `.danger` | A button that deletes |
 | `.secondary` | A button that is not the main action, such as sign-out and remove |
-| `.admin-page`, `.admin-list`, `.admin-row`, `.admin-status` | Bounded administration pages, divider lists and status rows |
+| `.admin-page`, `.admin-list`, `.admin-row`, `.admin-status` | Bounded administration pages, divider lists and status rows; a row's Delete is a quiet red text button, at the end of the Up and Down row on the store sections page |
 | `.state-card`, `.state-notice`, `.button-link` | Localized not-found and loading states with recovery actions |
 | `.today-day` | Today's day state when no meal is planned or it is a rest day: a heading-sized day, one line of context and a plan button |
 
