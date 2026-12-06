@@ -126,13 +126,16 @@ fn recipe_view(
     let cook = start_href(id, requested.map(|_| shown));
     let back_href = safe_return_to(return_to);
     let compact = compact_header(back_href.clone(), image.clone(), title.clone());
-    let image_view = detail_photo(image, &title);
+    let image_view = image.as_deref().map(|name| detail_photo(name, &title));
     view! {
         <article class="recipe-detail">
         {compact}
         <a class="recipe-back" href=back_href><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6M20 12H9"/></svg>{t("recipe.back")}</a>
         {detail_header(&title, categories, &meal_types, favourite, diet_lines(&allergens, &warnings, &avoided), edit_actions(can_edit.then_some(edit_href), (can_delete && !confirming).then_some(delete_href)))}
-        <div class="recipe-detail-image">{image_view}</div>
+        <div class="recipe-detail-primary">
+            <a class="button recipe-start" href=cook>{t("recipe.button.start_cooking")}</a>
+        </div>
+        {image_view}
         <div class="recipe-detail-columns">
             <section class="recipe-ingredients">
                 <h2>{t("recipe.lines.heading")}</h2>
@@ -143,9 +146,6 @@ fn recipe_view(
                 <h2>{t("recipe.method.heading")}</h2>
                 <ol>{steps.iter().map(step_item).collect_view()}</ol>
             </section>
-        </div>
-        <div class="recipe-detail-primary">
-            <a class="button recipe-start" href=cook>{t("recipe.button.start_cooking")}</a>
         </div>
         <section class="recipe-secondary-actions">
             {rating_section(id, average, rating_count, my_stars, favourite)}
@@ -233,11 +233,8 @@ fn scaled_lines(requested: Option<&str>, original: i64, lines: &[LineRow]) -> (i
     (shown, scale_lines(lines, original, shown))
 }
 
-fn detail_photo(image: Option<String>, title: &str) -> AnyView {
-    image.map_or_else(
-        || view! { <span class="recipe-photo-fallback" aria-hidden="true"></span> }.into_any(),
-        |name| view! { <img class="recipe-detail-photo" src=format!("/images/{name}") alt=title.to_owned()/> }.into_any(),
-    )
+fn detail_photo(name: &str, title: &str) -> AnyView {
+    view! { <div class="recipe-detail-image"><img class="recipe-detail-photo" src=format!("/images/{name}") alt=title.to_owned()/></div> }.into_any()
 }
 
 fn compact_header(back_href: String, image: Option<String>, title: String) -> impl IntoView {
