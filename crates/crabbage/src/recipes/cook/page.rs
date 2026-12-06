@@ -108,15 +108,8 @@ fn cook(
     let previous = (current > 1).then(|| place.step(current - 1));
     let next = (current < total).then(|| place.step(current + 1));
     let is_done = place.is_done(current);
-    let content = step_content(
-        row,
-        current,
-        &place,
-        previous.clone(),
-        next.as_deref(),
-        timers,
-        is_done,
-    );
+    let content = step_content(row, current, timers, is_done);
+    let navigation = step_navigation(&place, previous.clone(), next.as_deref());
     view! {
         <section class="cook-mode" aria-label=t("cook.mode.label")>
             <a class="cook-return" href=format!("/recipes/{id}")>
@@ -139,6 +132,7 @@ fn cook(
                 {done_label(is_done)}
             </a>
             {dots(&place, total, current)}
+            {navigation}
         </section>
     }
     .into_any()
@@ -169,12 +163,19 @@ fn needed_text(line: &LineRow) -> String {
 fn step_content(
     row: &StepRow,
     current: usize,
-    place: &Place,
-    previous: Option<String>,
-    next: Option<&str>,
     timers: RwSignal<Vec<Timer>>,
     is_done: bool,
 ) -> AnyView {
+    view! {
+        {is_done.then(|| view! { <p class="cook-done">{t("cook.done.mark")}</p> })}
+        <p class="cook-step">{row.text.clone()}</p>
+        {timer_starts(row, current, timers)}
+    }
+    .into_any()
+}
+
+/// The Back and Next links, kept in a bar at the bottom of the screen.
+fn step_navigation(place: &Place, previous: Option<String>, next: Option<&str>) -> AnyView {
     let forward_href = next.map_or_else(|| place.finish(), str::to_owned);
     let previous_scroll = previous.is_some().then_some("");
     let next_scroll = next.is_some().then_some("");
@@ -184,11 +185,11 @@ fn step_content(
         t("cook.finish")
     };
     view! {
-        {is_done.then(|| view! { <p class="cook-done">{t("cook.done.mark")}</p> })}
-        <p class="cook-step">{row.text.clone()}</p>
-        {timer_starts(row, current, timers)}
         <div class="cook-nav">
-            <a class="button secondary" href=previous.unwrap_or_else(|| place.finish()) data-noscroll=previous_scroll>{t("cook.previous")}</a>
+            <a class="button secondary" href=previous.unwrap_or_else(|| place.finish()) data-noscroll=previous_scroll>
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></svg>
+                {t("cook.previous")}
+            </a>
             <a class="button" href=forward_href data-noscroll=next_scroll>
                 {forward_label}
                 {next.map(|_| view! { <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg> })}
