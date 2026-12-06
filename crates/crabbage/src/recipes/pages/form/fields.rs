@@ -8,6 +8,7 @@ use leptos::prelude::*;
 use leptos::prelude::{event_target_checked, event_target_value};
 
 use super::draft::{Draft, LineSignals, StepSignals};
+use super::paste::PasteIngredients;
 use crate::catalog::CategoryRow;
 use crate::i18n::{messages, t};
 use crate::recipes::meal_types::meal_key;
@@ -58,6 +59,7 @@ fn IngredientFields(draft: Draft, names: Vec<String>, unresolved: Vec<String>) -
             <button type="button" class="secondary" on:click=move |_| draft.add_line(LineDraft::default())>
                 {t("recipe.button.add_line")}
             </button>
+            <PasteIngredients draft/>
         </section>
         <datalist id="ingredient-names">{suggestions}</datalist>
     }

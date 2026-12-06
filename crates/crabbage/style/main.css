@@ -1049,6 +1049,12 @@ a.button.recipe-delete { color:var(--danger); }
 .recipe-form, .import-source { display:grid; gap:1.25rem; }
 .recipe-section { display:grid; gap:.9rem; padding:1.1rem 0; border-top:1px solid var(--border); background:transparent; }
 .recipe-section h2 { margin:.1rem 0; }
+.paste-ingredients { display:grid; gap:.7rem; }
+.paste-ingredients > summary { display:flex; align-items:center; min-height:44px; color:var(--accent); font-weight:600; cursor:pointer; }
+.paste-ingredients[open] { padding:.9rem 1rem; border:1px solid var(--border); border-radius:var(--radius-panel); }
+.paste-ingredients label { display:grid; gap:.35rem; color:var(--muted); font-size:.9rem; }
+.paste-ingredients textarea { width:100%; font:inherit; color:var(--text); }
+.paste-ingredients button { justify-self:start; width:auto; }
 .recipe-essentials { grid-template-columns:1fr; }
 .recipe-essentials h2 { grid-column:1 / -1; }
 .recipe-form > label, .recipe-section > label, .recipe-row > label, .import-url-form > label { display:grid; gap:.35rem; }
