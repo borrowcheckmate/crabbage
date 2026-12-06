@@ -56,6 +56,12 @@ async fn site_router(name: &str, hash_files: bool) -> (TempDir, Router) {
     std::fs::create_dir_all(site.join("pkg")).expect("site directory is created");
     std::fs::write(site.join("pkg/crabbage.css"), "p.a,p.b ".repeat(200))
         .expect("stylesheet is written");
+    std::fs::create_dir_all(site.join("pkg/snippets/crabbage-0")).expect("snippets directory");
+    std::fs::write(
+        site.join("pkg/snippets/crabbage-0/inline0.js"),
+        "export {};",
+    )
+    .expect("snippet is written");
     let pool = crabbage_store::open(dir.path())
         .await
         .expect("database opens");
@@ -94,6 +100,15 @@ async fn hashed_app_assets_are_kept_for_a_year() {
         header(&stylesheet, CACHE_CONTROL).as_deref(),
         Some("public, max-age=31536000, immutable")
     );
+}
+
+#[tokio::test]
+async fn snippets_keep_their_names_so_they_are_revalidated_even_with_hashed_assets() {
+    let (_dir, router) = site_router("server-asset-cache-snippets", true).await;
+
+    let snippet = get(&router, "/pkg/snippets/crabbage-0/inline0.js").await;
+    assert_eq!(snippet.status(), StatusCode::OK);
+    assert_eq!(header(&snippet, CACHE_CONTROL).as_deref(), Some("no-cache"));
 }
 
 #[tokio::test]
