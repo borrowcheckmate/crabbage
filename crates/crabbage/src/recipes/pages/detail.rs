@@ -124,11 +124,10 @@ fn recipe_view(
         <article class="recipe-detail">
         {compact}
         <a class="recipe-back" href=back_href><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6M20 12H9"/></svg>{t("recipe.back")}</a>
-        {detail_header(&title, categories, &meal_types, favourite, diet_lines(&allergens, &warnings, &avoided), edit_actions(can_edit.then_some(edit_href), (can_delete && !confirming).then_some(delete_href)))}
-        <div class="recipe-detail-primary">
-            <a class="button recipe-start" href=cook>{t("recipe.button.start_cooking")}</a>
+        <div class="recipe-hero">
+            {detail_header(&title, categories, &meal_types, favourite, diet_lines(&allergens, &warnings, &avoided), detail_actions(&cook, can_edit.then_some(edit_href), (can_delete && !confirming).then_some(delete_href)))}
+            {image_view}
         </div>
-        {image_view}
         <div class="recipe-detail-columns">
             <section class="recipe-ingredients">
                 <h2>{t("recipe.lines.heading")}</h2>
@@ -160,7 +159,7 @@ fn detail_header(
     meal_types: &[String],
     favourite: bool,
     diet: AnyView,
-    actions: Option<AnyView>,
+    actions: AnyView,
 ) -> impl IntoView {
     view! {
         <header class="recipe-detail-header">
@@ -175,16 +174,22 @@ fn detail_header(
     }
 }
 
-fn edit_actions(edit_href: Option<String>, delete_href: Option<String>) -> Option<AnyView> {
-    (edit_href.is_some() || delete_href.is_some()).then(|| {
+fn detail_actions(cook: &str, edit_href: Option<String>, delete_href: Option<String>) -> AnyView {
+    let edit = (edit_href.is_some() || delete_href.is_some()).then(|| {
         view! {
             <div class="recipe-edit-actions">
                 {edit_href.map(|href| view! { <a class="button secondary" href=href>{t("recipe.button.edit")}</a> })}
                 {delete_href.map(|href| view! { <a class="button quiet recipe-delete" href=href>{t("recipe.button.delete")}</a> })}
             </div>
         }
-        .into_any()
-    })
+    });
+    view! {
+        <div class="recipe-detail-actions">
+            <a class="button recipe-start" href=cook.to_owned()>{t("recipe.button.start_cooking")}</a>
+            {edit}
+        </div>
+    }
+    .into_any()
 }
 
 fn recipe_links(id: i64) -> (String, String, String) {
