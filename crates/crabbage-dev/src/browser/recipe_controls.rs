@@ -49,7 +49,7 @@ async fn check_control(
     failures: &mut Vec<String>,
 ) -> Result<(), String> {
     let setup = format!(
-        "(() => {{const link=document.querySelector({selector:?});link.scrollIntoView({{block:'center'}});link.focus({{preventScroll:true}});window.__controlSnapshot={{y:scrollY,from:location.href,target:link.href,text:document.querySelector('main').innerText,anchor:link.matches('.cook-toggle')?link.getBoundingClientRect().top:null}}}})()"
+        "(() => {{const link=document.querySelector({selector:?});link.scrollIntoView({{block:'center'}});if(scrollY<=30)scrollTo(0,120);link.focus({{preventScroll:true}});window.__controlSnapshot={{y:scrollY,from:location.href,target:link.href,text:document.querySelector('main').innerText,anchor:link.matches('.cook-toggle')?link.getBoundingClientRect().top:null}}}})()"
     );
     page.evaluate(setup)
         .await
