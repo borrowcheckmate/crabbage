@@ -206,7 +206,7 @@ fn search_form(query: Memo<ParamsMap>) -> impl IntoView {
 /// How long typing must pause before the list follows the search box.
 const SEARCH_PAUSE: Duration = Duration::from_millis(250);
 
-/// The filter links: All, the favourites toggle, then one per category. The active ones are marked
+/// The filter links under a visible label: All, the favourites toggle, then one per category. The active ones are marked
 /// for assistive tech. Every link keeps the search text; All clears the other two filters and the
 /// others keep the filter they do not change.
 fn filter_links(categories: Vec<CategoryRow>, filters: &Filters) -> impl IntoView {
@@ -234,7 +234,8 @@ fn filter_links(categories: Vec<CategoryRow>, filters: &Filters) -> impl IntoVie
     .href();
     view! {
         <div class="recipe-filters">
-        <nav class="row filters" aria-label=t("recipes.categories.label")>
+        <span class="filters-label" id="recipe-filter-categories">{t("recipes.categories.label")}</span>
+        <nav class="row filters" aria-labelledby="recipe-filter-categories">
             <a href=all aria-current=unfiltered.then_some("page")>{t("recipes.category.all")}</a>
             <a href=toggle aria-current=filters.favourites.then_some("page")>{t("recipes.filter.favourites")}</a>
             <a href=safe_toggle aria-current=filters.safe.then_some("page")>{t("recipes.filter.safe")}</a>
@@ -260,7 +261,8 @@ fn filter_links(categories: Vec<CategoryRow>, filters: &Filters) -> impl IntoVie
 /// filter; the others keep every other filter.
 fn meal_links(filters: &Filters) -> impl IntoView + use<> {
     view! {
-        <nav class="row filters" aria-label=t("recipes.meal_types.label")>
+        <span class="filters-label" id="recipe-filter-meals">{t("recipes.meal_types.label")}</span>
+        <nav class="row filters" aria-labelledby="recipe-filter-meals">
             {MealType::ALL
                 .into_iter()
                 .map(|meal| {

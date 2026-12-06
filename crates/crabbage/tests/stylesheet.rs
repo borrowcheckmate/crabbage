@@ -457,15 +457,31 @@ fn recipe_filter_rows_fade_where_they_scroll_and_reach_the_edge_on_phones() {
     assert!(css.contains(
         ".recipe-filters .filters { margin-inline:-22px; padding-inline:22px; scroll-padding-inline:22px; }"
     ));
-    let rows = declarations_of(&css, ".recipe-filters").unwrap_or_default();
-    assert!(rows.contains("gap:.5rem"), "{rows}");
+}
+
+#[test]
+fn recipe_filter_rows_carry_a_label_beside_them_on_wide_screens() {
+    let css = stylesheet();
+    let (_, wide) = css
+        .split_once("@container main-workspace (min-width:720px) {")
+        .unwrap();
+    let rows = declarations_of(wide, ".recipe-filters").unwrap_or_default();
+    assert!(rows.contains("grid-template-columns:7.5rem"), "{rows}");
+    assert!(declarations_of(&css, ".filters-label").is_some());
+}
+
+#[test]
+fn recipe_cards_without_a_badge_keep_the_title_close_to_the_photo() {
+    let css = stylesheet();
+    let meta = declarations_of(&css, ".recipe-card-meta:empty").unwrap_or_default();
+    assert!(meta.contains("display:none"), "{meta}");
 }
 
 #[test]
 fn recipe_photo_sits_beside_the_title_on_wide_screens() {
     let css = stylesheet();
     let (_, wide) = css
-        .split_once("@container main-workspace (min-width:720px) {")
+        .rsplit_once("@container main-workspace (min-width:720px) {")
         .unwrap();
     let hero = declarations_of(wide, ".recipe-hero:has(.recipe-detail-image)").unwrap_or_default();
     assert!(hero.contains("grid-template-columns:"), "{hero}");
