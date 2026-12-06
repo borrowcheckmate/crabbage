@@ -12,9 +12,10 @@ use super::tray::{TimerTray, start_button};
 use crate::i18n::{messages, t, t_with};
 use crate::navigation_transition::NavigationTransition;
 use crate::notice::{error_notice, message};
+use crate::page_cache::cached_resource;
 use crate::recipes::allergens::allergen_line;
 use crate::recipes::line_text::line_text;
-use crate::recipes::read::get_recipe;
+use crate::recipes::read::load_recipe;
 use crate::recipes::servings::{scale_lines, shown_servings};
 use crate::recipes::types::{LineRow, RecipeDetail, StepRow};
 use crate::route::route_id;
@@ -35,13 +36,7 @@ pub(crate) fn CookPage() -> impl IntoView {
     let timers = RwSignal::new(Vec::<Timer>::new());
     let now = RwSignal::new(0.0_f64);
     provide_context(RwSignal::new(String::new()));
-    let data = Resource::new(id, |id| async move {
-        let recipe = match id {
-            Some(id) => Some(get_recipe(id).await),
-            None => None,
-        };
-        (id, recipe)
-    });
+    let data = cached_resource("recipe", id, load_recipe);
     #[cfg(feature = "hydrate")]
     super::wake_client::attach();
     view! {

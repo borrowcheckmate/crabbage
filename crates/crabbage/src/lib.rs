@@ -33,6 +33,8 @@ mod admin;
 
 mod background_form;
 
+mod page_cache;
+
 mod catalog;
 
 mod notice;

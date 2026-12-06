@@ -33,6 +33,9 @@ pub(super) async fn exercise_navigation(
         exercise_rapid_navigation(page, width, failures)
             .await
             .map_err(|error| format!("{width}px rapid route: {error}"))?;
+        exercise_cached_navigation(page, width, failures)
+            .await
+            .map_err(|error| format!("{width}px cached route: {error}"))?;
         exercise_failure(page, base_url, width, failures)
             .await
             .map_err(|error| format!("{width}px route error: {error}"))?;
@@ -177,18 +180,6 @@ async fn exercise_rapid_navigation(
         .await
         .map_err(|error| error.to_string())?;
     click_navigation(page, width, "plan").await?;
-    if !wait_for(
-        page,
-        "document.querySelector('main')?.getAttribute('aria-busy') === 'true'",
-    )
-    .await?
-    {
-        failures.push(format!(
-            "{width}px first rapid route did not enter pending state"
-        ));
-        restore_fetch(page).await?;
-        return Ok(());
-    }
     click_navigation_without_scroll(page, width, "shopping").await?;
     if !wait_for(page, "location.pathname === '/shopping' && document.querySelector('main')?.getAttribute('aria-busy') === 'false' && document.querySelector('.shopping-add')").await? {
         failures.push(format!("{width}px consecutive clicks did not settle on Shopping"));
@@ -270,16 +261,25 @@ async fn shell_is_same(page: &Page) -> Result<bool, String> {
 
 async fn exercise_failure(
     page: &Page,
-    _base_url: &str,
+    base_url: &str,
     width: u32,
     failures: &mut Vec<String>,
 ) -> Result<(), String> {
-    page.evaluate("window.__realFetch=window.fetch.bind(window);window.__failureInjected=false;window.fetch=(input,init)=>{const url=typeof input==='string'?input:input.url;if(url.includes('/api/list_recipes')){window.__failureInjected=true;return Promise.reject(new TypeError('simulated offline'))}return window.__realFetch(input,init)}")
+    goto_hydrated(page, base_url).await?;
+    page.evaluate("window.__realFetch=window.fetch.bind(window);window.__failureInjected=false;window.__failureFetches=[];window.fetch=(input,init)=>{const url=typeof input==='string'?input:input.url;window.__failureFetches.push(url.replace(location.origin,''));if(url.includes('/api/list_recipes')){window.__failureInjected=true;return Promise.reject(new TypeError('simulated offline'))}return window.__realFetch(input,init)}")
         .await
         .map_err(|error| error.to_string())?;
     click_navigation(page, width, "recipes").await?;
     if !wait_for(page, "window.__failureInjected && document.querySelector('main .notice.error,main [role=alert]') && document.querySelector('main')?.getAttribute('aria-busy') === 'false'").await? {
-        failures.push(format!("{width}px failed route did not settle into its error state"));
+        let state = page
+            .evaluate("JSON.stringify({path:location.pathname,injected:window.__failureInjected,fetches:window.__failureFetches,busy:document.querySelector('main')?.getAttribute('aria-busy'),error:Boolean(document.querySelector('main .notice.error,main [role=alert]')),text:document.querySelector('main')?.innerText.slice(0,120)})")
+            .await
+            .ok()
+            .and_then(|value| value.into_value::<String>().ok())
+            .unwrap_or_default();
+        failures.push(format!(
+            "{width}px failed route did not settle into its error state: {state}"
+        ));
     }
     restore_fetch(page).await?;
     Ok(())
@@ -389,6 +389,31 @@ async fn check_forward(page: &Page, width: u32, failures: &mut Vec<String>) -> R
         failures.push(format!("{width}px Forward did not restore Shopping"));
     }
     Ok(())
+}
+
+/// Today was opened at the start of the run, so with a slow network it must still show at once,
+/// from the page cache, without a loading state.
+async fn exercise_cached_navigation(
+    page: &Page,
+    width: u32,
+    failures: &mut Vec<String>,
+) -> Result<(), String> {
+    page.evaluate("window.__realFetch=window.fetch.bind(window);window.fetch=(input,init)=>new Promise(resolve=>setTimeout(()=>resolve(window.__realFetch(input,init)),600))")
+        .await
+        .map_err(|error| error.to_string())?;
+    click_navigation_without_scroll(page, width, "").await?;
+    let shown: bool = page
+        .evaluate("new Promise(resolve=>{const start=performance.now();const check=()=>{const main=document.querySelector('main');if(location.pathname==='/'&&main?.getAttribute('aria-busy')==='false'&&document.querySelector('.today-heading, main h1')){resolve(performance.now()-start<300);}else if(performance.now()-start>300){resolve(false);}else{setTimeout(check,10);}};check();})")
+        .await
+        .map_err(|error| error.to_string())?
+        .into_value()
+        .map_err(|error| error.to_string())?;
+    if !shown {
+        failures.push(format!(
+            "{width}px a page seen before did not show within 300ms on a slow network"
+        ));
+    }
+    restore_fetch(page).await
 }
 
 async fn click_navigation(page: &Page, width: u32, route: &str) -> Result<(), String> {

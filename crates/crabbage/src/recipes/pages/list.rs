@@ -17,6 +17,7 @@ use crate::catalog::CategoryRow;
 use crate::i18n::{t, t_with};
 use crate::navigation_transition::NavigationTransition;
 use crate::notice::{error_notice, message};
+use crate::page_cache::cached_resource;
 use crate::recipes::categories::list_recipe_categories;
 use crate::recipes::list::list_recipes;
 use crate::recipes::meal_types::meal_key;
@@ -31,7 +32,7 @@ type RecipeListData = (Filters, RecipeListResult);
 #[component]
 pub(crate) fn RecipesPage() -> impl IntoView {
     let query = use_query_map();
-    let data = Resource::new(move || query.with(Filters::from_query), load);
+    let data = cached_resource("recipes", move || query.with(Filters::from_query), load);
     view! {
         <header class="recipe-list-heading">
             <h1>{t("recipes.heading")}</h1>
@@ -51,7 +52,7 @@ pub(crate) fn RecipesPage() -> impl IntoView {
 
 /// The filters the address names: a category, a meal type code, the favourites alone and a search
 /// text.
-#[derive(Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 struct Filters {
     category: Option<i64>,
     meal: Option<String>,
@@ -299,6 +300,7 @@ fn encode_hex(text: &str) -> String {
 }
 
 fn recipe_card(row: RecipeSummaryRow, filters: &Filters, first: bool) -> impl IntoView {
+    let id = row.id;
     let href = format!("/recipes/{}", row.id);
     let href = if filters.category.is_some()
         || filters.favourites
@@ -328,7 +330,7 @@ fn recipe_card(row: RecipeSummaryRow, filters: &Filters, first: bool) -> impl In
         .then(|| view! { <span class="recipe-card-avoided">{t("recipes.avoided")}</span> });
     let rating = (row.rating_count > 0).then(|| rating_text(row.average, row.rating_count));
     view! {
-        <section class="recipe-card">
+        <section class="recipe-card" on:pointerenter=move |_| preload_recipe(id) on:touchstart=move |_| preload_recipe(id)>
             <a class="recipe-card-photo" href=href.clone() aria-label=row.title.clone()>
                 {image}
                 {(!has_image).then(|| view! { <span class="recipe-photo-fallback" aria-hidden="true"></span> })}
@@ -341,4 +343,21 @@ fn recipe_card(row: RecipeSummaryRow, filters: &Filters, first: bool) -> impl In
             </div>
         </section>
     }
+}
+
+/// Starts loading recipe `id` when a pointer or finger reaches its card, so opening it shows at
+/// once.
+#[cfg(feature = "hydrate")]
+fn preload_recipe(id: i64) {
+    crate::page_cache::preload("recipe", Some(id), crate::recipes::read::load_recipe);
+}
+
+/// Without hydration links load their page.
+#[cfg(not(feature = "hydrate"))]
+const fn preload_recipe(_id: i64) {}
+
+/// Loads the unfiltered recipe list into the page cache, so opening it shows at once.
+#[cfg(feature = "hydrate")]
+pub(crate) fn preload() {
+    crate::page_cache::preload("recipes", Filters::default(), load);
 }

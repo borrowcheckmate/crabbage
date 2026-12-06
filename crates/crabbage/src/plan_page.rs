@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 use crate::background_form::submit_then;
 use crate::i18n::{t, t_with};
 use crate::navigation_transition::NavigationTransition;
+use crate::page_cache::cached_resource;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 struct PlanData {
@@ -163,7 +164,7 @@ pub(crate) fn PlanPage() -> impl IntoView {
     let query = use_query_map();
     let week = move || query.get().get("week").unwrap_or_default();
     let selected = move || query.get().get("day").unwrap_or_default();
-    let resource = Resource::new(week, plan_week);
+    let resource = cached_resource("plan", week, plan_week);
     let reload = Callback::new(move |()| resource.refetch());
     view! {
         <NavigationTransition fallback=|| view! { <p class="plan-loading" role="status">{t("plan.loading")}</p> }>
@@ -441,4 +442,10 @@ fn day_subtitle(day: &PlanDay) -> String {
         None if day.is_rest => String::new(),
         None => t("plan.no_recipe").to_owned(),
     }
+}
+
+/// Loads this week's plan into the page cache, so opening it shows at once.
+#[cfg(feature = "hydrate")]
+pub(crate) fn preload() {
+    crate::page_cache::preload("plan", String::new(), plan_week);
 }

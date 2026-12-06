@@ -10,6 +10,7 @@ use leptos::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::i18n::{t, t_with};
+use crate::page_cache::cached_resource;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 struct TodayData {
@@ -173,7 +174,7 @@ fn weekday_index(day: i64) -> usize {
 
 #[component]
 pub(crate) fn TodayPage() -> impl IntoView {
-    let resource = Resource::new(|| (), |()| today());
+    let resource = cached_resource("today", || (), |()| today());
     view! {
         <Suspense fallback=|| view! { <p class="today-loading" role="status">{t("home.loading")}</p> }>
             {move || Suspend::new(async move {
@@ -332,4 +333,10 @@ fn shopping_count_text(count: i64) -> String {
         "home.shopping_count.many"
     };
     t_with(key, &[("count", &count.to_string())])
+}
+
+/// Loads today's page into the page cache, so opening it shows at once.
+#[cfg(feature = "hydrate")]
+pub(crate) fn preload() {
+    crate::page_cache::preload("today", (), |()| today());
 }

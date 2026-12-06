@@ -37,3 +37,15 @@ pub(crate) async fn get_recipe(id: i64) -> Result<RecipeDetail, ServerFnError> {
         .collect();
     Ok(detail)
 }
+
+/// What the recipe and cook pages load for the `id` in their address: the id, and the recipe or
+/// nothing when the address holds no id.
+pub(crate) type RecipeLoad = (Option<i64>, Option<Result<RecipeDetail, ServerFnError>>);
+
+/// Loads the recipe for the `id` in a page address.
+pub(crate) async fn load_recipe(id: Option<i64>) -> RecipeLoad {
+    match id {
+        Some(id) => (Some(id), Some(get_recipe(id).await)),
+        None => (None, None),
+    }
+}

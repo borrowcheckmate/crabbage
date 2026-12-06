@@ -33,6 +33,7 @@ type ImportPageData = (
 #[component]
 pub(crate) fn RecipeImportPage() -> impl IntoView {
     let save = ServerAction::<SaveImport>::new();
+    crate::page_cache::forget_on_dispatch(save.version());
     let query = use_query_map();
     let data = Resource::new(
         move || {

@@ -43,6 +43,8 @@ mod write;
 pub(crate) use cook::CookPage;
 #[cfg(feature = "ssr")]
 pub(crate) use import_photos::routes as import_photo_routes;
+#[cfg(feature = "hydrate")]
+pub(crate) use pages::preload_list;
 pub(crate) use pages::{RecipeEditPage, RecipeImportPage, RecipeNewPage, RecipePage, RecipesPage};
 #[cfg(feature = "ssr")]
 pub(crate) use photo::routes as photo_routes;
