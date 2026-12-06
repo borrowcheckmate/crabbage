@@ -427,3 +427,12 @@ fn recipe_editor_rows_put_the_remove_icon_beside_the_first_fields() {
     );
     assert!(wide.contains("grid-template-columns:5.5rem 8rem minmax(0,1.4fr) minmax(0,1fr) 44px"));
 }
+
+#[test]
+fn admin_rows_delete_with_a_quiet_button_instead_of_a_red_block() {
+    let css = stylesheet();
+    let delete = declarations_of(&css, ".admin-row button.danger").unwrap_or_default();
+    assert!(delete.contains("color:var(--danger)"));
+    assert!(delete.contains("background:transparent"));
+    assert!(delete.contains("width:auto"));
+}

@@ -140,11 +140,11 @@ fn SectionRow_(
                     <input type="hidden" name="position" value=down/>
                     <button class="secondary">{t("admin.button.down")}</button>
                 </ActionForm>
+                <ActionForm action=delete>
+                    <input type="hidden" name="id" value=id/>
+                    <button class="danger">{t("admin.button.delete")}</button>
+                </ActionForm>
             </div>
-            <ActionForm action=delete>
-                <input type="hidden" name="id" value=id/>
-                <button class="danger">{t("admin.button.delete")}</button>
-            </ActionForm>
         </section>
     }
 }
