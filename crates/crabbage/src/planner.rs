@@ -87,6 +87,13 @@ fn redirect_week(value: &str) -> Result<Redirect, StatusCode> {
     Ok(Redirect::to(&format!("/plan?week={date}")))
 }
 
+fn redirect_day(value: &str) -> Result<Redirect, StatusCode> {
+    let day = parse_iso_date(value).ok_or(StatusCode::BAD_REQUEST)?;
+    let week = format_iso_date(week_start(value)?).ok_or(StatusCode::BAD_REQUEST)?;
+    let day = format_iso_date(day).ok_or(StatusCode::BAD_REQUEST)?;
+    Ok(Redirect::to(&format!("/plan?week={week}&day={day}")))
+}
+
 async fn generate(
     State(state): State<AppState>,
     Extension(user): Extension<SessionUser>,
@@ -272,7 +279,7 @@ async fn reroll(
     .await
     .map_err(internal_error)?;
     state.shopping.publish(household);
-    redirect_week(&day)
+    redirect_day(&day)
 }
 
 async fn reroll_candidates(
@@ -326,7 +333,7 @@ async fn recipe(
     .await
     .map_err(internal_error)?;
     state.shopping.publish(household);
-    redirect_week(&day)
+    redirect_day(&day)
 }
 
 async fn servings(
@@ -353,7 +360,7 @@ async fn servings(
         .await
         .map_err(internal_error)?;
     state.shopping.publish(household);
-    redirect_week(&day)
+    redirect_day(&day)
 }
 
 async fn settings(

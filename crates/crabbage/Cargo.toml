@@ -52,7 +52,7 @@ tokio = { workspace = true, optional = true }
 tower-http = { workspace = true, optional = true }
 url = { workspace = true, optional = true }
 wasm-bindgen = { workspace = true, optional = true }
-web-sys = { workspace = true, features = ["AudioContext", "AudioDestinationNode", "AudioNode", "AudioParam", "AudioScheduledSourceNode", "BaseAudioContext", "Document", "Element", "Event", "EventSource", "EventTarget", "FocusOptions", "FormData", "GainNode", "History", "HtmlElement", "HtmlFormElement", "MessageEvent", "Navigator", "OscillatorNode", "RequestInit", "RequestRedirect", "Response", "ResponseType", "Storage", "Touch", "TouchEvent", "TouchList", "UrlSearchParams", "VisibilityState", "Window"], optional = true }
+web-sys = { workspace = true, features = ["AudioContext", "AudioDestinationNode", "AudioNode", "AudioParam", "AudioScheduledSourceNode", "BaseAudioContext", "Document", "DomRect", "Element", "Event", "EventSource", "EventTarget", "FocusOptions", "FormData", "GainNode", "History", "HtmlElement", "HtmlFormElement", "MessageEvent", "Navigator", "OscillatorNode", "RequestInit", "RequestRedirect", "Response", "ResponseType", "Storage", "Touch", "TouchEvent", "TouchList", "UrlSearchParams", "VisibilityState", "Window"], optional = true }
 
 [dev-dependencies]
 http-body-util.workspace = true

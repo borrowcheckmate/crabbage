@@ -53,6 +53,7 @@ mod pages;
     reason = "test helpers stop the test on setup failure"
 )]
 mod planner;
+mod planner_return;
 mod recipe_allergens;
 mod recipe_avoid;
 mod recipe_browse;
