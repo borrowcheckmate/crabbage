@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::background_form::submit_in_background;
 use crate::i18n::{Messages, messages, t, t_with};
-use crate::recipes::{is_plural, unit_text};
+use crate::recipes::{is_plural, number_text, unit_text};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub(crate) struct ShoppingRow {
@@ -324,11 +324,13 @@ fn quantities_text(amounts: &[(f64, String)], messages: &Messages) -> String {
     amounts
         .iter()
         .map(|(amount, unit)| {
-            let value = format!("{amount:.2}")
-                .trim_end_matches('0')
-                .trim_end_matches('.')
-                .to_owned();
-            let label = unit_text(messages, unit, is_plural(*amount));
+            let amount = if unit.is_empty() {
+                amount.ceil()
+            } else {
+                *amount
+            };
+            let value = number_text(amount, messages.get("number.decimal"));
+            let label = unit_text(messages, unit, is_plural(amount));
             if label.is_empty() {
                 value
             } else {
@@ -474,5 +476,12 @@ mod tests {
             quantities_text(&amounts, dutch),
             "8 plakken + 1 teentje + 2"
         );
+    }
+
+    #[test]
+    fn counts_round_up_to_whole_items_and_weights_keep_the_language_decimal() {
+        let dutch = Messages::for_language(Language::Nl);
+        let amounts = [(5.5, String::new()), (1.25, "kg".to_owned())];
+        assert_eq!(quantities_text(&amounts, dutch), "6 + 1,25 kg");
     }
 }

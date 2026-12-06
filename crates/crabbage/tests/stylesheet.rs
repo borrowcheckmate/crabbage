@@ -376,6 +376,41 @@ fn no_fixed_width_is_wider_than_a_phone_screen() {
 }
 
 #[test]
+fn phones_show_two_recipe_cards_per_row() {
+    let css = stylesheet();
+    let phones = css
+        .split("@media (max-width:480px) {")
+        .nth(1)
+        .and_then(|rest| rest.split("\n}").next())
+        .unwrap_or_default();
+    assert!(phones.contains(".recipe-grid { grid-template-columns:repeat(2,minmax(0,1fr));"));
+}
+
+#[test]
+fn recipe_filter_rows_scroll_without_a_scrollbar_or_extra_margin() {
+    let css = stylesheet();
+    let filters = css
+        .split('}')
+        .filter_map(|block| block.split_once('{'))
+        .filter(|(selectors, _)| selectors.trim() == ".filters")
+        .map(|(_, declarations)| declarations)
+        .next_back()
+        .unwrap_or_default();
+    assert!(filters.contains("scrollbar-width:none"), "{filters}");
+    assert!(filters.contains("margin:0"), "{filters}");
+}
+
+#[test]
+fn recipe_edit_and_delete_sit_side_by_side() {
+    let css = stylesheet();
+    let actions = declarations_of(&css, ".recipe-edit-actions a.button").unwrap_or_default();
+    assert!(
+        actions.contains("width:auto") && actions.contains("margin:0"),
+        "{actions}"
+    );
+}
+
+#[test]
 fn recipe_editor_rows_put_the_remove_icon_beside_the_first_fields() {
     let css = stylesheet();
     let row = declarations_of(&css, ".recipe-row").unwrap_or_default();
@@ -403,4 +438,13 @@ fn cook_mode_keeps_step_navigation_and_running_timers_on_screen() {
     assert!(navigation.contains("env(safe-area-inset-bottom)"));
     assert!(tray.contains("position:fixed") && tray.contains("bottom:calc(5.3rem"));
     assert!(room.contains("padding-bottom:calc(6.5rem"));
+}
+
+#[test]
+fn admin_rows_delete_with_a_quiet_button_instead_of_a_red_block() {
+    let css = stylesheet();
+    let delete = declarations_of(&css, ".admin-row button.danger").unwrap_or_default();
+    assert!(delete.contains("color:var(--danger)"));
+    assert!(delete.contains("background:transparent"));
+    assert!(delete.contains("width:auto"));
 }

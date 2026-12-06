@@ -48,7 +48,7 @@ pub(crate) fn ingredient_parts(line: &LineRow, messages: &Messages) -> (String, 
 }
 
 /// `amount` rounded to two decimals, without trailing zeros, with `decimal` for the point.
-fn number_text(amount: f64, decimal: &str) -> String {
+pub(crate) fn number_text(amount: f64, decimal: &str) -> String {
     format!("{amount:.2}")
         .trim_end_matches('0')
         .trim_end_matches('.')
