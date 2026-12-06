@@ -46,16 +46,11 @@ pub(super) async fn check_short_destination_back(
     page.evaluate("history.back()")
         .await
         .map_err(|error| error.to_string())?;
-    if !wait_for(page, "location.pathname === '/recipes' && document.querySelector('main')?.getAttribute('aria-busy') === 'true'").await? {
+    if !wait_for(page, "location.pathname === '/recipes' && document.querySelector('.recipe-card') && document.querySelector('main')?.getAttribute('aria-busy') === 'false'").await? {
         failures.push(format!(
-            "{width}px delayed Back to Recipes did not enter pending state: {}",
+            "{width}px Back did not settle on Recipes from short destination: {}",
             history_diagnostic(page).await?
         ));
-        restore_fetch(page).await?;
-        return Ok(());
-    }
-    if !wait_for(page, "location.pathname === '/recipes' && document.querySelector('.recipe-card') && document.querySelector('main')?.getAttribute('aria-busy') === 'false'").await? {
-        failures.push(format!("{width}px Back did not settle on Recipes from short destination"));
         restore_fetch(page).await?;
         return Ok(());
     }

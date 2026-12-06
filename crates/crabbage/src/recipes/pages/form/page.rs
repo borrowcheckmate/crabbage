@@ -8,6 +8,7 @@ use super::fields::{CategoryBoxes, DraftFields};
 use crate::catalog::CategoryRow;
 use crate::i18n::t;
 use crate::notice::{error_notice, failure, message};
+use crate::page_cache::forget_on_dispatch;
 use crate::recipes::categories::list_recipe_categories;
 use crate::recipes::editors::list_users;
 use crate::recipes::ingredients::ingredient_names;
@@ -31,6 +32,7 @@ type EditFormData = Result<
 #[component]
 pub(crate) fn RecipeNewPage() -> impl IntoView {
     let create = ServerAction::<CreateRecipe>::new();
+    forget_on_dispatch(create.version());
     let data = Resource::new(|| (), |()| load_new_form());
     view! {
         <h1>{t("recipe.new_heading")}</h1>
@@ -73,6 +75,7 @@ async fn load_new_form() -> Result<(Vec<String>, Vec<CategoryRow>), ServerFnErro
 pub(crate) fn RecipeEditPage() -> impl IntoView {
     let id = route_id();
     let save = ServerAction::<UpdateRecipe>::new();
+    forget_on_dispatch(save.version());
     let data = Resource::new(id, |id| async move {
         match id {
             Some(id) => Some(load_edit_form(id).await),

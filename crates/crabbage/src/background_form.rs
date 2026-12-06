@@ -19,6 +19,7 @@ pub(crate) fn submit_then(event: &SubmitEvent, done: impl FnOnce() + 'static) ->
         return false;
     };
     let Some(body) = web_sys::FormData::new_with_form(&form)
+        .and_then(|data| with_submitter(data, event))
         .and_then(|data| web_sys::UrlSearchParams::new_with_str_sequence_sequence(&data))
         .ok()
     else {
@@ -32,6 +33,21 @@ pub(crate) fn submit_then(event: &SubmitEvent, done: impl FnOnce() + 'static) ->
     settle(&response, form, done);
     event.prevent_default();
     true
+}
+
+/// Adds the name and value of the button that submitted the form, as a native submit does.
+#[cfg(feature = "hydrate")]
+fn with_submitter(
+    data: web_sys::FormData,
+    event: &SubmitEvent,
+) -> Result<web_sys::FormData, wasm_bindgen::JsValue> {
+    if let Some(button) = event.submitter()
+        && let Some(name) = button.get_attribute("name")
+    {
+        let value = button.get_attribute("value").unwrap_or_default();
+        data.append_with_str(&name, &value)?;
+    }
+    Ok(data)
 }
 
 #[cfg(feature = "hydrate")]
@@ -48,6 +64,7 @@ fn settle(
                 response.ok() || response.type_() == web_sys::ResponseType::Opaqueredirect
             });
         if delivered {
+            crate::page_cache::forget_all();
             form.reset();
             done();
         } else {

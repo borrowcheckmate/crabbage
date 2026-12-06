@@ -29,6 +29,8 @@ pub fn App() -> impl IntoView {
     let (is_routing, set_is_routing) = signal(false);
     let is_pending = navigation_pending(is_routing);
     let (is_history_navigation, set_is_history_navigation) = signal(false);
+    #[cfg(feature = "hydrate")]
+    Effect::new(|_| preload_main_pages());
     view! {
         <Router set_is_routing=set_is_routing>
             <RouteTitle/>
@@ -75,6 +77,21 @@ pub fn App() -> impl IntoView {
             </div>
         </Router>
     }
+}
+
+/// Loads the four main pages into the page cache shortly after the app starts, so the first visit
+/// to each shows at once.
+#[cfg(feature = "hydrate")]
+fn preload_main_pages() {
+    set_timeout(
+        || {
+            crate::today_page::preload();
+            crate::recipes::preload_list();
+            crate::plan_page::preload();
+            crate::shopping_page::preload();
+        },
+        std::time::Duration::from_millis(600),
+    );
 }
 
 #[component]

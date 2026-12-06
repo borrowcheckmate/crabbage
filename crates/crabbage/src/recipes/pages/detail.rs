@@ -15,12 +15,13 @@ use crate::catalog::CategoryRow;
 use crate::i18n::{messages, t, t_with};
 use crate::navigation_transition::NavigationTransition;
 use crate::notice::{error_notice, failure, message};
+use crate::page_cache::{cached_resource, forget_on_dispatch};
 use crate::recipes::allergens::allergen_line;
 use crate::recipes::cook::start_href;
 use crate::recipes::duration::duration_text;
 use crate::recipes::line_text::ingredient_parts;
 use crate::recipes::meal_types::meal_key;
-use crate::recipes::read::get_recipe;
+use crate::recipes::read::load_recipe;
 use crate::recipes::servings::{scale_lines, shown_servings};
 use crate::recipes::types::{LineRow, RecipeDetail, StepRow};
 use crate::recipes::warnings::{avoided_line, warning_line};
@@ -42,16 +43,8 @@ pub(crate) fn RecipePage() -> impl IntoView {
     let id = route_id();
     let query = use_query_map();
     let delete = ServerAction::<DeleteRecipe>::new();
-    let data = Resource::new(id, |id| async move {
-        let recipe = id.map(get_recipe);
-        (
-            id,
-            match recipe {
-                Some(call) => Some(call.await),
-                None => None,
-            },
-        )
-    });
+    forget_on_dispatch(delete.version());
+    let data = cached_resource("recipe", id, load_recipe);
     let navigate = use_navigate();
     Effect::new(move |_| {
         delete.value().with(|value| {

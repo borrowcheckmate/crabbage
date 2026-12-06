@@ -13,3 +13,5 @@ pub(crate) use detail::RecipePage;
 pub(crate) use form::{RecipeEditPage, RecipeNewPage};
 pub(crate) use import::RecipeImportPage;
 pub(crate) use list::RecipesPage;
+#[cfg(feature = "hydrate")]
+pub(crate) use list::preload as preload_list;

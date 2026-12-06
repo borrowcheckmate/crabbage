@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::background_form::submit_in_background;
 use crate::i18n::{Messages, messages, t, t_with};
+use crate::page_cache::cached_resource;
 use crate::recipes::{is_plural, number_text, unit_text};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -69,7 +70,7 @@ async fn shopping_list() -> Result<(Vec<ShoppingRow>, Vec<(i64, String)>), Serve
 
 #[component]
 pub(crate) fn ShoppingPage() -> impl IntoView {
-    let resource = Resource::new(|| (), |()| shopping_list());
+    let resource = cached_resource("shopping", || (), |()| shopping_list());
     let rows = RwSignal::new(Vec::<ShoppingRow>::new());
     let sections = RwSignal::new(Vec::<(i64, String)>::new());
     let load_failed = RwSignal::new(false);
@@ -484,4 +485,10 @@ mod tests {
         let amounts = [(5.5, String::new()), (1.25, "kg".to_owned())];
         assert_eq!(quantities_text(&amounts, dutch), "6 + 1,25 kg");
     }
+}
+
+/// Loads the shopping list into the page cache, so opening it shows at once.
+#[cfg(feature = "hydrate")]
+pub(crate) fn preload() {
+    crate::page_cache::preload("shopping", (), |()| shopping_list());
 }
