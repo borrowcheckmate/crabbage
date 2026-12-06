@@ -74,12 +74,19 @@ async fn a_recipe_page_shows_its_lines_and_numbered_steps() {
         "2 min",
         "Fry until golden",
         "class=\"recipe-detail-columns\"",
-        "class=\"recipe-photo-fallback\"",
         "Start cooking",
         "Method",
     ] {
         assert!(body.contains(expected), "{expected}: {body}");
     }
+    assert!(
+        !body.contains("recipe-detail-image"),
+        "no empty photo frame: {body}"
+    );
+    assert!(
+        body.find("Start cooking") < body.find("class=\"recipe-detail-columns\""),
+        "Start cooking comes before the ingredients: {body}"
+    );
     assert!(
         !body.contains("class=\"recipe-ingredient-quantity\">2 piece"),
         "{body}"
