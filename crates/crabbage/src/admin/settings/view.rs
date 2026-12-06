@@ -67,6 +67,7 @@ fn page(
         });
     }
     let provider_models = models;
+    let custom_model = RwSignal::new(false);
     view! { <section class="admin-page admin-settings"><h1>{t("admin.settings.heading")}</h1><p><a href="/">{t("admin.settings.back")}</a></p>
         {move || save.value().with(|value| value.as_ref().and_then(|result| result.as_ref().err()).map(|error| error_notice(&message(error))))}
         {move || remove.value().with(|value| value.as_ref().and_then(|result| result.as_ref().err()).map(|error| error_notice(&message(error))))}
@@ -74,12 +75,35 @@ fn page(
             <label class="admin-setting-toggle"><span>{t("admin.settings.enabled")}</span><input type="checkbox" name="ai_enabled" value="true" checked=settings.ai_enabled/></label>
             <label>{t("admin.settings.provider")}<select name="provider" on:change=move |event| provider_change(event, provider_models)><option value="openai" selected=provider == "openai">{t("admin.settings.openai")}</option><option value="mistral" selected=provider == "mistral">{t("admin.settings.mistral")}</option><option value="anthropic" selected=provider == "anthropic">{t("admin.settings.anthropic")}</option><option value="openrouter" selected=provider == "openrouter">{t("admin.settings.openrouter")}</option><option value="ollama" selected=provider == "ollama">{t("admin.settings.ollama")}</option><option value="custom" selected=provider == "custom">{t("admin.settings.custom")}</option></select></label>
             <label>{t("admin.settings.base_url")}<input name="base_url" type="url" value=base_url/><span class="admin-setting-hint">{t("admin.settings.base_url_hint")}</span></label>
-            <label>{t("admin.settings.model")}<input name="model" list="ai-model-list" value=model/><button type="button" class="secondary" on:click=move |event| load_models(event, models)>{t("admin.settings.load_models")}</button><datalist id="ai-model-list">{move || models.value().with(|value| value.as_ref().and_then(|result| result.as_ref().ok()).map(|ids| ids.iter().map(|id| view! { <option value=id.clone()/> }).collect_view()))}</datalist>{move || models.value().with(|value| value.as_ref().and_then(|result| result.as_ref().err()).map(message)).map(|text| view! { <span role="status">{text}</span> })}</label>
+            <label>{t("admin.settings.model")}{move || model_field(&model, models, custom_model)}<button type="button" class="secondary" on:click=move |event| { custom_model.set(false); load_models(event, models); }>{t("admin.settings.load_models")}</button>{move || models.value().with(|value| value.as_ref().and_then(|result| result.as_ref().err()).map(message)).map(|text| view! { <span role="status">{text}</span> })}</label>
             <label>{t("admin.settings.api_key")}<input name="api_key" type="password" autocomplete="new-password"/><span class="admin-setting-hint">{if settings.key_saved {t("admin.settings.key_saved")} else {t("admin.settings.key_missing")}}</span></label>
             <div class="admin-settings-actions"><button>{t("admin.settings.save")}</button><button class="secondary" formaction="/api/test_ai_connection" formmethod="post" formnovalidate on:click=move |event| test_current(event, test)>{t("admin.settings.test")}</button>{move || test.value().with(|value| value.as_ref().and_then(|result| result.as_ref().ok().cloned().or_else(|| result.as_ref().err().map(message)))).map(|text| view! { <span role="status">{text}</span> })}</div>
         </ActionForm>
         {settings.key_saved.then(|| view! { <ActionForm action=remove attr:class="admin-settings-action"><button class="danger">{t("admin.settings.remove_key")}</button></ActionForm> })}
     </section> }.into_any()
+}
+
+fn model_field(saved: &str, models: ServerAction<ListAiModels>, custom: RwSignal<bool>) -> AnyView {
+    let choices = models.value().with(|value| {
+        value
+            .as_ref()
+            .and_then(|result| result.as_ref().ok())
+            .map(|ids| model_choices(saved, ids))
+    });
+    match choices {
+        Some(choices) if !custom.get() => view! { <select name="model" on:change=move |event| if event_target_value(&event).is_empty() { custom.set(true); }>{choices.into_iter().map(|id| { let selected = id == saved; let label = id.clone(); view! { <option value=id selected=selected>{label}</option> } }).collect_view()}<option value="">{t("admin.settings.custom_model")}</option></select> }.into_any(),
+        _ => view! { <input name="model" value=saved.to_owned()/> }.into_any(),
+    }
+}
+
+/// The loaded model ids, led by the saved model when the provider did not list it.
+fn model_choices(saved: &str, ids: &[String]) -> Vec<String> {
+    let unlisted = !saved.is_empty() && !ids.iter().any(|id| id == saved);
+    unlisted
+        .then(|| saved.to_owned())
+        .into_iter()
+        .chain(ids.iter().cloned())
+        .collect()
 }
 
 #[cfg(feature = "hydrate")]
@@ -168,7 +192,22 @@ fn test_current(event: leptos::ev::MouseEvent, action: ServerAction<TestConnecti
     action.dispatch(TestConnection {
         provider,
         base_url: get("input[name='base_url']"),
-        model: get("input[name='model']"),
+        model: form
+            .query_selector("[name='model']")
+            .ok()
+            .flatten()
+            .map(|element| {
+                element.dyn_ref::<web_sys::HtmlSelectElement>().map_or_else(
+                    || {
+                        element
+                            .dyn_ref::<web_sys::HtmlInputElement>()
+                            .map(web_sys::HtmlInputElement::value)
+                            .unwrap_or_default()
+                    },
+                    web_sys::HtmlSelectElement::value,
+                )
+            })
+            .unwrap_or_default(),
         api_key: get("input[name='api_key']"),
     });
 }
@@ -216,3 +255,21 @@ fn load_models(event: leptos::ev::MouseEvent, action: ServerAction<ListAiModels>
 }
 #[cfg(not(feature = "hydrate"))]
 fn load_models(_: leptos::ev::MouseEvent, _: ServerAction<ListAiModels>) {}
+
+#[cfg(test)]
+mod tests {
+    use super::model_choices;
+
+    #[test]
+    fn keeps_the_listed_order_when_the_saved_model_is_listed() {
+        let ids = vec!["a".to_owned(), "b".to_owned()];
+        assert_eq!(model_choices("b", &ids), ids);
+    }
+
+    #[test]
+    fn leads_with_a_saved_model_the_provider_did_not_list() {
+        let ids = vec!["a".to_owned()];
+        assert_eq!(model_choices("mine", &ids), ["mine", "a"]);
+        assert_eq!(model_choices("", &ids), ["a"]);
+    }
+}
