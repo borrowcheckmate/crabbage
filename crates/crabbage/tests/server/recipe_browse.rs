@@ -76,6 +76,14 @@ async fn search_finds_recipes_by_title_or_ingredient_ignoring_case() {
 
     let body = page(&harness, &member, "/recipes?q=flour").await;
     assert!(body.contains("Pancakes</a>"), "{body}");
+    assert!(
+        body.contains("id=\"recipe-filter-categories\" class=\"filters-label\">Categories</span>")
+            && body.contains("aria-labelledby=\"recipe-filter-categories\"")
+            && body
+                .contains("id=\"recipe-filter-meals\" class=\"filters-label\">Meal types</span>")
+            && body.contains("aria-labelledby=\"recipe-filter-meals\""),
+        "{body}"
+    );
     assert!(!body.contains("Roast</a>"), "{body}");
 
     let body = page(&harness, &member, "/recipes?q=pork").await;
