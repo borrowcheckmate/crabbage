@@ -251,9 +251,14 @@ async fn planner_forms_reject_invalid_values_and_week_view_links_with_servings()
         "{page}"
     );
     assert!(
-        page.contains(&format!("/recipes/{}/cook?servings=9", recipes[0])),
+        page.contains(&format!(
+            "href=\"/recipes/{}/cook?servings=9\" class=\"button\"",
+            recipes[0]
+        )),
         "{page}"
     );
+    let heading = page.split("class=\"plan-week\"").next().unwrap_or_default();
+    assert!(heading.contains("action=\"/plan/shopping\""), "{heading}");
 }
 
 #[tokio::test]

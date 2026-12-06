@@ -233,6 +233,7 @@ fn filter_links(categories: Vec<CategoryRow>, filters: &Filters) -> impl IntoVie
     }
     .href();
     view! {
+        <div class="recipe-filters">
         <nav class="row filters" aria-label=t("recipes.categories.label")>
             <a href=all aria-current=unfiltered.then_some("page")>{t("recipes.category.all")}</a>
             <a href=toggle aria-current=filters.favourites.then_some("page")>{t("recipes.filter.favourites")}</a>
@@ -251,6 +252,7 @@ fn filter_links(categories: Vec<CategoryRow>, filters: &Filters) -> impl IntoVie
                 .collect_view()}
         </nav>
         {meal_links(filters)}
+        </div>
     }
 }
 

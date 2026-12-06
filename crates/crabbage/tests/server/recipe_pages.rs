@@ -169,7 +169,9 @@ async fn edit_and_delete_show_only_to_those_who_may_use_them() {
         .and_then(|rest| rest.split("</header>").next())
         .unwrap_or_default();
     assert!(
-        header.contains("class=\"recipe-edit-actions\"") && header.contains(&delete_link),
+        header.contains("class=\"recipe-edit-actions\"")
+            && header.contains(&delete_link)
+            && header.contains("class=\"button recipe-start\""),
         "{header}"
     );
     assert!(

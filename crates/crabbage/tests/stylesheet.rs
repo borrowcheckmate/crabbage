@@ -170,8 +170,8 @@ fn recipe_pages_fill_the_workspace_like_today() {
     }
     let grid = declarations_of(&css, ".recipe-grid").unwrap_or_default();
     assert!(
-        grid.contains("repeat(auto-fill,minmax(min(16rem,100%),1fr))"),
-        "the recipe cards fill the column with as many 16rem cards as fit: {grid}"
+        grid.contains("repeat(auto-fill,minmax(min(14rem,100%),1fr))"),
+        "the recipe cards fill the column with as many 14rem cards as fit: {grid}"
     );
 }
 
@@ -447,4 +447,34 @@ fn admin_rows_delete_with_a_quiet_button_instead_of_a_red_block() {
     assert!(delete.contains("color:var(--danger)"));
     assert!(delete.contains("background:transparent"));
     assert!(delete.contains("width:auto"));
+}
+
+#[test]
+fn recipe_filter_rows_fade_where_they_scroll_and_reach_the_edge_on_phones() {
+    let css = stylesheet();
+    assert!(css.contains("animation-timeline:scroll(self inline)"));
+    assert!(css.contains("@keyframes filters-fade"));
+    assert!(css.contains(
+        ".recipe-filters .filters { margin-inline:-22px; padding-inline:22px; scroll-padding-inline:22px; }"
+    ));
+    let rows = declarations_of(&css, ".recipe-filters").unwrap_or_default();
+    assert!(rows.contains("gap:.5rem"), "{rows}");
+}
+
+#[test]
+fn recipe_photo_sits_beside_the_title_on_wide_screens() {
+    let css = stylesheet();
+    let (_, wide) = css
+        .split_once("@container main-workspace (min-width:720px) {")
+        .unwrap();
+    let hero = declarations_of(wide, ".recipe-hero:has(.recipe-detail-image)").unwrap_or_default();
+    assert!(hero.contains("grid-template-columns:"), "{hero}");
+}
+
+#[test]
+fn cook_step_text_shrinks_on_short_screens() {
+    let css = stylesheet();
+    let step = declarations_of(&css, ".cook-step").unwrap_or_default();
+    assert!(step.contains("vh"), "{step}");
+    assert!(css.contains("@media (min-width:560px) and (max-height:820px)"));
 }

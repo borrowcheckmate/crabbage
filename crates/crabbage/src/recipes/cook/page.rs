@@ -103,7 +103,7 @@ fn cook(
     let previous = (current > 1).then(|| place.step(current - 1));
     let next = (current < total).then(|| place.step(current + 1));
     let is_done = place.is_done(current);
-    let content = step_content(row, current, timers, is_done);
+    let content = step_content(row, current, timers, (place.toggle(current), is_done));
     let navigation = step_navigation(&place, previous.clone(), next.as_deref());
     view! {
         <section class="cook-mode" aria-label=t("cook.mode.label")>
@@ -123,9 +123,6 @@ fn cook(
                 {card(previous, next, content)}
                 {needed(row, &lines, servings, shown)}
             </div>
-            <a class="cook-toggle" href=place.toggle(current) data-noscroll aria-pressed=is_done.to_string()>
-                {done_label(is_done)}
-            </a>
             {dots(&place, total, current)}
             {navigation}
         </section>
@@ -159,12 +156,15 @@ fn step_content(
     row: &StepRow,
     current: usize,
     timers: RwSignal<Vec<Timer>>,
-    is_done: bool,
+    (toggle, is_done): (String, bool),
 ) -> AnyView {
     view! {
         {is_done.then(|| view! { <p class="cook-done">{t("cook.done.mark")}</p> })}
         <p class="cook-step">{row.text.clone()}</p>
-        {timer_starts(row, current, timers)}
+        <div class="cook-actions">
+            {timer_starts(row, current, timers)}
+            <a class="cook-toggle" href=toggle data-noscroll aria-pressed=is_done.to_string()>{done_label(is_done)}</a>
+        </div>
     }
     .into_any()
 }

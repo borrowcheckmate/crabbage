@@ -201,13 +201,16 @@ fn plan_view(data: PlanData, chosen: &str, reload: Callback<()>) -> impl IntoVie
     let selected_date = selected_day
         .as_ref()
         .map_or_else(String::new, |day| day.date.clone());
+    let added = RwSignal::new(false);
     view! {
         <div class="plan-heading"><h1>{t("plan.heading")}</h1><div class="plan-actions">
+            <form class="plan-editor-shopping" method="post" action="/plan/shopping" on:submit=move |event| { submit_then(&event, move || added.set(true)); }><input type="hidden" name="week" value=week.clone()/><button class="secondary">{t("plan.add_shopping")}</button></form>
             <form method="post" action="/plan/generate" on:submit=move |event| { submit_then(&event, move || reload.run(())); }><input type="hidden" name="week" value=week.clone()/><button>{t("plan.generate")}</button></form>
         </div></div>
+        <p class="plan-added" aria-live="polite">{move || added.get().then(|| t("plan.added_to_shopping"))}</p>
         <nav class="plan-week" aria-label=t("plan.week_navigation")><a href=format!("/plan?week={prev}") aria-label=t("plan.previous")><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></a><span>{week_range(&week)}</span><a href=format!("/plan?week={next}") aria-label=t("plan.next")><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></a></nav>
         <div class="plan-layout"><PlanAgenda data=data.get_value() selected_date=selected_date/>
-            {selected_day.map(|day| view! { <PlanEditor day=day recipes=data.get_value().recipes week=week.clone() reload=reload/> })}
+            {selected_day.map(|day| view! { <PlanEditor day=day recipes=data.get_value().recipes reload=reload/> })}
         </div>
     }
 }
@@ -232,16 +235,10 @@ fn PlanAgenda(data: PlanData, selected_date: String) -> impl IntoView {
 }
 
 #[component]
-fn PlanEditor(
-    day: PlanDay,
-    recipes: Vec<(i64, String)>,
-    week: String,
-    reload: Callback<()>,
-) -> impl IntoView {
+fn PlanEditor(day: PlanDay, recipes: Vec<(i64, String)>, reload: Callback<()>) -> impl IntoView {
     let save = move |event: leptos::ev::SubmitEvent| {
         submit_then(&event, move || reload.run(()));
     };
-    let added = RwSignal::new(false);
     let selected_photo = day.photo.clone();
     let date = day.date.clone();
     let recipe_action = format!("/plan/{date}/recipe");
@@ -258,12 +255,10 @@ fn PlanEditor(
         <section class="plan-editor"><p class="plan-date-label">{format!("{} {} {}", t(weekday_short_key(day.weekday)), t("plan.separator"), t("plan.dinner"))}</p><h2>{day_title(&day)}</h2>
             {day.avoided.then(|| view! { <p class="notice error">{t("plan.avoided_notice")}</p> })}
             {selected_photo.map_or_else(|| view! { <div class="plan-editor-photo plan-photo-fallback" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10h18l-2 10H5L3 10Zm3 0a6 6 0 0 1 12 0"/></svg></div> }.into_any(), |photo| view! { <img class="plan-editor-photo" src=format!("/images/{photo}") alt=""/> }.into_any())}
+            {day.recipe_id.map(|id| view! { <div class="plan-recipe-links"><a class="button" href=format!("/recipes/{id}/cook?servings={}", day.servings)>{t("plan.cook")}</a><a class="button secondary" href=format!("/recipes/{id}?servings={}", day.servings)>{t("plan.view_recipe")}</a></div> })}
             <div class="plan-servings"><span>{t("recipe.servings")}</span><form method="post" action=servings_action.clone() on:submit=save><input type="hidden" name="servings" value=(day.servings - 1).max(1)/><button aria-label=t("plan.decrease_servings") disabled={day.servings <= 1}>-</button></form><strong>{day.servings}</strong><form method="post" action=servings_action on:submit=save><input type="hidden" name="servings" value=(day.servings + 1).min(99)/><button aria-label=t("plan.increase_servings") disabled={day.servings >= 99}>+</button></form></div>
-            <form method="post" action=recipe_action class="plan-recipe-picker" on:submit=save><label>{t("plan.recipe")}<input type="search" name="recipe" list="plan-recipes" autocomplete="off" required value=current_choice placeholder=t("plan.recipe_placeholder")/></label><datalist id="plan-recipes"><option value=t("plan.rest")></option>{recipes.iter().map(|recipe| view! { <option value=recipe.1.clone()></option> }).collect_view()}</datalist><button>{t("plan.change_recipe")}</button></form>
+            <form method="post" action=recipe_action class="plan-recipe-picker" on:submit=save><label>{t("plan.recipe")}<input type="search" name="recipe" list="plan-recipes" autocomplete="off" required value=current_choice placeholder=t("plan.recipe_placeholder")/></label><datalist id="plan-recipes"><option value=t("plan.rest")></option>{recipes.iter().map(|recipe| view! { <option value=recipe.1.clone()></option> }).collect_view()}</datalist><button class="secondary">{t("plan.change_recipe")}</button></form>
             <form class="plan-reroll" method="post" action=reroll_action on:submit=save><button class="secondary">{t("plan.reroll")}</button></form>
-            <form class="plan-editor-shopping" method="post" action="/plan/shopping" on:submit=move |event| { submit_then(&event, move || added.set(true)); }><input type="hidden" name="week" value=week/><button class="secondary">{t("plan.add_shopping")}</button></form>
-            <p class="plan-added" aria-live="polite">{move || added.get().then(|| t("plan.added_to_shopping"))}</p>
-            {day.recipe_id.map(|id| view! { <div class="plan-recipe-links"><a href=format!("/recipes/{id}?servings={}", day.servings)>{t("plan.view_recipe")}</a><a href=format!("/recipes/{id}/cook?servings={}", day.servings)>{t("plan.cook")}</a></div> })}
         </section>
     }
 }
