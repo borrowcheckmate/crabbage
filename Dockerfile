@@ -1,7 +1,7 @@
 # Each platform is built on a runner of that platform, so no emulated compiler runs. Every
 # downloaded tool is pinned and verified by SHA-256.
 
-FROM rust:1.100.0-trixie@sha256:e84068000361bf3d4a5ba2b7647f62893528b1eb9f847d7a23b493f5ce8ea254 AS tools
+FROM rust:1.101.0-trixie@sha256:5acc77a1b13f4770295cabb9bec92ad15fea1f773af2e468a26af954b2fb31be AS tools
 ARG CARGO_LEPTOS_VERSION=0.3.11
 RUN set -eux; \
     apt-get update; \
